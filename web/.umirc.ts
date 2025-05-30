@@ -53,5 +53,8 @@ export default defineConfig({
 
     return memo;
   },
-  tailwindcss: {},
+  tailwindcss: {
+    configFile: './tailwind.config.js',
+    cssFile: './tailwind.css',
+  },
 });

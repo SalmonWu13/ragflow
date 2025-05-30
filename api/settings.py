@@ -71,7 +71,10 @@ REGISTER_ENABLED = 1
 SANDBOX_ENABLED = 0
 SANDBOX_HOST = None
 
-BUILTIN_EMBEDDING_MODELS = ["BAAI/bge-large-zh-v1.5@BAAI", "maidalun1020/bce-embedding-base_v1@Youdao"]
+BUILTIN_EMBEDDING_MODELS = [
+    "BAAI/bge-large-zh-v1.5@BAAI",
+    "maidalun1020/bce-embedding-base_v1@Youdao",
+]
 
 
 def init_settings():
@@ -89,7 +92,10 @@ def init_settings():
         pass
 
     try:
-        with open(os.path.join(get_project_base_directory(), "conf", "llm_factories.json"), "r") as f:
+        with open(
+            os.path.join(get_project_base_directory(), "conf", "llm_factories.json"),
+            "r",
+        ) as f:
             FACTORY_LLM_INFOS = json.load(f)["factory_llm_infos"]
     except Exception:
         FACTORY_LLM_INFOS = []
@@ -106,22 +112,39 @@ def init_settings():
         IMAGE2TEXT_MDL = LLM_DEFAULT_MODELS.get("image2text_model", IMAGE2TEXT_MDL)
 
         # factory can be specified in the config name with "@". LLM_FACTORY will be used if not specified
-        CHAT_MDL = CHAT_MDL + (f"@{LLM_FACTORY}" if "@" not in CHAT_MDL and CHAT_MDL != "" else "")
-        EMBEDDING_MDL = EMBEDDING_MDL + (f"@{LLM_FACTORY}" if "@" not in EMBEDDING_MDL and EMBEDDING_MDL != "" else "")
-        RERANK_MDL = RERANK_MDL + (f"@{LLM_FACTORY}" if "@" not in RERANK_MDL and RERANK_MDL != "" else "")
-        ASR_MDL = ASR_MDL + (f"@{LLM_FACTORY}" if "@" not in ASR_MDL and ASR_MDL != "" else "")
-        IMAGE2TEXT_MDL = IMAGE2TEXT_MDL + (f"@{LLM_FACTORY}" if "@" not in IMAGE2TEXT_MDL and IMAGE2TEXT_MDL != "" else "")
+        CHAT_MDL = CHAT_MDL + (
+            f"@{LLM_FACTORY}" if "@" not in CHAT_MDL and CHAT_MDL != "" else ""
+        )
+        EMBEDDING_MDL = EMBEDDING_MDL + (
+            f"@{LLM_FACTORY}"
+            if "@" not in EMBEDDING_MDL and EMBEDDING_MDL != ""
+            else ""
+        )
+        RERANK_MDL = RERANK_MDL + (
+            f"@{LLM_FACTORY}" if "@" not in RERANK_MDL and RERANK_MDL != "" else ""
+        )
+        ASR_MDL = ASR_MDL + (
+            f"@{LLM_FACTORY}" if "@" not in ASR_MDL and ASR_MDL != "" else ""
+        )
+        IMAGE2TEXT_MDL = IMAGE2TEXT_MDL + (
+            f"@{LLM_FACTORY}"
+            if "@" not in IMAGE2TEXT_MDL and IMAGE2TEXT_MDL != ""
+            else ""
+        )
 
     global API_KEY, PARSERS, HOST_IP, HOST_PORT, SECRET_KEY
     API_KEY = LLM.get("api_key")
     PARSERS = LLM.get(
-        "parsers", "naive:General,qa:Q&A,resume:Resume,manual:Manual,table:Table,paper:Paper,book:Book,laws:Laws,presentation:Presentation,picture:Picture,one:One,audio:Audio,email:Email,tag:Tag"
+        "parsers",
+        "naive:General,qa:Q&A,resume:Resume,manual:Manual,table:Table,paper:Paper,book:Book,laws:Laws,presentation:Presentation,picture:Picture,one:One,audio:Audio,email:Email,tag:Tag",
     )
 
     HOST_IP = get_base_config(RAG_FLOW_SERVICE_NAME, {}).get("host", "127.0.0.1")
     HOST_PORT = get_base_config(RAG_FLOW_SERVICE_NAME, {}).get("http_port")
 
-    SECRET_KEY = get_base_config(RAG_FLOW_SERVICE_NAME, {}).get("secret_key", str(date.today()))
+    SECRET_KEY = get_base_config(RAG_FLOW_SERVICE_NAME, {}).get(
+        "secret_key", str(date.today())
+    )
 
     global AUTHENTICATION_CONF, CLIENT_AUTHENTICATION, HTTP_APP_KEY, GITHUB_OAUTH, FEISHU_OAUTH, OAUTH_CONFIG
     # authentication
@@ -189,3 +212,22 @@ class RetCode(IntEnum, CustomEnum):
     SERVER_ERROR = 500
     FORBIDDEN = 403
     NOT_FOUND = 404
+
+
+THIRD_PARTY_AUTH_PROVIDERS = {
+    "iimake": {
+        "type": "iimake",
+        "provider_name": "iimake",
+        "userinfo_url": os.environ.get("IIMAKE_USERINFO_URL", ""),
+        "token_introspect_url": os.environ.get("IIMAKE_TOKEN_INTROSPECT_URL", ""),
+        "client_id": os.environ.get("IIMAKE_CLIENT_ID", ""),
+        "client_secret": os.environ.get("IIMAKE_CLIENT_SECRET", ""),
+        "enabled": os.environ.get("IIMAKE_AUTH_ENABLED", "false").lower() == "true",
+    },
+}
+
+ENABLED_THIRD_PARTY_AUTH_PROVIDERS = {
+    name: config
+    for name, config in THIRD_PARTY_AUTH_PROVIDERS.items()
+    if config.get("enabled", False)
+}

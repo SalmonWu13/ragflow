@@ -3,7 +3,9 @@
   "author": "bill",
   "scripts": {
     "build": "umi build",
-    "dev": "cross-env UMI_DEV_SERVER_COMPRESS=none umi dev",
+    "dev": "cross-env UMI_DEV_SERVER_COMPRESS=none DEBUG=umi:* umi dev",
+    "dev:debug": "cross-env UMI_DEV_SERVER_COMPRESS=none DEBUG=* umi dev",
+    "dev:verbose": "cross-env UMI_DEV_SERVER_COMPRESS=none umi dev --verbose",
     "postinstall": "umi setup",
     "lint": "umi lint --eslint-only",
     "prepare": "cd .. && husky web/.husky",

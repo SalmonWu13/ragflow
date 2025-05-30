@@ -13,27 +13,37 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 #
+import logging
 import os
 import sys
-import logging
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
-from flask import Blueprint, Flask
-from werkzeug.wrappers.request import Request
-from flask_cors import CORS
-from flasgger import Swagger
-from itsdangerous.url_safe import URLSafeTimedSerializer as Serializer
 
+from flasgger import Swagger
+from flask import Blueprint, Flask
+from flask_cors import CORS
+from flask_login import LoginManager
+from itsdangerous.url_safe import URLSafeTimedSerializer as Serializer
+from werkzeug.wrappers.request import Request
+
+from api import settings
+from api.apps.auth.iimake import IIMakeTokenValidator
+from api.apps.auth.oauth import UserInfo
+from api.constants import API_VERSION
 from api.db import StatusEnum
 from api.db.db_models import close_connection
 from api.db.services import UserService
-from api.utils import CustomJSONEncoder, commands
-
-from flask_session import Session
-from flask_login import LoginManager
-from api import settings
+from api.utils import (
+    CustomJSONEncoder,
+    commands,
+    download_img,
+    get_format_time,
+    get_uuid,
+)
 from api.utils.api_utils import server_error_response
-from api.constants import API_VERSION
+from flask_session import Session
+
+from api.utils.user_utils import user_register
 
 __all__ = ["app"]
 
@@ -109,7 +119,7 @@ def register_page(page_path):
 
     page_name = page_path.stem.removesuffix("_app")
     module_name = ".".join(
-        page_path.parts[page_path.parts.index("api"): -1] + (page_name,)
+        page_path.parts[page_path.parts.index("api") : -1] + (page_name,)
     )
 
     spec = spec_from_file_location(module_name, page_path)
@@ -151,13 +161,87 @@ def load_user(web_request):
             )
             if user:
                 return user[0]
-            else:
-                return None
         except Exception as e:
-            logging.warning(f"load_user got exception {e}")
-            return None
-    else:
+            logging.debug(f"Not a RAGFlow token: {e}")
+            if authorization.startswith("Bearer "):
+                third_party_token = authorization.split("Bearer ")[1]
+            else:
+                third_party_token = authorization
+            return validate_and_login_third_party_user(third_party_token)
+
+    return None
+
+
+def validate_and_login_third_party_user(access_token: str):
+    for (
+        provider_name,
+        provider_config,
+    ) in settings.ENABLED_THIRD_PARTY_AUTH_PROVIDERS.items():
+        try:
+            validator = IIMakeTokenValidator(provider_config)
+
+            if not validator.validate_token(access_token):
+                continue
+
+            user_info = validator.get_user_info(access_token)
+            if not user_info or not user_info.email:
+                continue
+
+            users = UserService.query(email=user_info.email)
+
+            if not users:
+                user = auto_register_third_party_user(user_info, access_token)
+            else:
+                user = users[0]
+                user.last_login_time = get_format_time()
+                user.save()
+
+            if user:
+                logging.info(
+                    f"Third-party user logged in: {user_info.email} via {provider_name}"
+                )
+                return user
+
+        except Exception as e:
+            logging.warning(f"Third-party auth failed for {provider_name}: {e}")
+            continue
+
+    return None
+
+
+def auto_register_third_party_user(user_info: UserInfo, provider_name: str):
+    try:
+        user_id = get_uuid()
+
+        avatar = ""
+        if user_info.avatar_url:
+            try:
+                avatar = download_img(user_info.avatar_url)
+            except Exception as e:
+                logging.warning(f"Failed to download avatar: {e}")
+
+        users = user_register(
+            user_id,
+            {
+                "access_token": get_uuid(),
+                "email": user_info.email,
+                "avatar": avatar,
+                "nickname": user_info.nickname,
+                "login_channel": f"third_party_{provider_name}",
+                "last_login_time": get_format_time(),
+                "is_superuser": False,
+            },
+        )
+
+        if users and len(users) > 0:
+            logging.info(f"Auto-registered user: {user_info.email} via {provider_name}")
+            return users[0]
+
+    except Exception as e:
+        logging.error(f"Failed to auto-register user {user_info.email}: {e}")
         return None
+
+    return None
 
 
 @app.teardown_request
