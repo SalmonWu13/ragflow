@@ -49,8 +49,12 @@ class RetrievalParam(ComponentParamBase):
         self.use_kg = False
 
     def check(self):
-        self.check_decimal_float(self.similarity_threshold, "[Retrieval] Similarity threshold")
-        self.check_decimal_float(self.keywords_similarity_weight, "[Retrieval] Keyword similarity weight")
+        self.check_decimal_float(
+            self.similarity_threshold, "[Retrieval] Similarity threshold"
+        )
+        self.check_decimal_float(
+            self.keywords_similarity_weight, "[Retrieval] Keyword similarity weight"
+        )
         self.check_positive_number(self.top_n, "[Retrieval] Top N")
 
 
@@ -88,12 +92,16 @@ class Retrieval(ComponentBase, ABC):
 
         embd_mdl = None
         if embd_nms:
-            embd_mdl = LLMBundle(self._canvas.get_tenant_id(), LLMType.EMBEDDING, embd_nms[0])
+            embd_mdl = LLMBundle(
+                self._canvas.get_tenant_id(), LLMType.EMBEDDING, embd_nms[0]
+            )
             self._canvas.set_embedding_model(embd_nms[0])
 
         rerank_mdl = None
         if self._param.rerank_id:
-            rerank_mdl = LLMBundle(kbs[0].tenant_id, LLMType.RERANK, self._param.rerank_id)
+            rerank_mdl = LLMBundle(
+                kbs[0].tenant_id, LLMType.RERANK, self._param.rerank_id
+            )
 
         if kbs:
             query = re.sub(r"^user[:：\s]*", "", query, flags=re.IGNORECASE)
@@ -114,7 +122,13 @@ class Retrieval(ComponentBase, ABC):
             kbinfos = {"chunks": [], "doc_aggs": []}
 
         if self._param.use_kg and kbs:
-            ck = settings.kg_retrievaler.retrieval(query, [kb.tenant_id for kb in kbs], filtered_kb_ids, embd_mdl, LLMBundle(kbs[0].tenant_id, LLMType.CHAT))
+            ck = settings.kg_retrievaler.retrieval(
+                query,
+                [kb.tenant_id for kb in kbs],
+                filtered_kb_ids,
+                embd_mdl,
+                LLMBundle(kbs[0].tenant_id, LLMType.CHAT),
+            )
             if ck["content_with_weight"]:
                 kbinfos["chunks"].insert(0, ck)
 
@@ -130,6 +144,25 @@ class Retrieval(ComponentBase, ABC):
                 df["empty_response"] = self._param.empty_response
             return df
 
-        df = pd.DataFrame({"content": kb_prompt(kbinfos, 200000), "chunks": json.dumps(kbinfos["chunks"])})
+        df = pd.DataFrame(
+            {
+                "content": kb_prompt(kbinfos, 200000),
+                "chunks": json.dumps(kbinfos["chunks"]),
+            }
+        )
         logging.debug("{} {}".format(query, df))
         return df.dropna()
+
+    def thoughts(self) -> str:
+        query = self.get_input()
+        query_text = str(query["content"][0]) if query and "content" in query else ""
+        query_text = (
+            re.split(r"(USER:|ASSISTANT:)", query_text)[-1].strip()
+            if query_text
+            else ""
+        )
+
+        if not query_text:
+            return "Preparing to search the knowledge base..."
+
+        return f"Searching knowledge base for: {query_text[:50]}{'...' if len(query_text) > 50 else ''}"
