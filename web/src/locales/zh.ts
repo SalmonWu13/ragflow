@@ -1186,6 +1186,8 @@ General：实体和关系提取提示来自 GitHub - microsoft/graphrag：基于
       search: '搜索',
       communication: '通信',
       developer: '开发者',
+      multimedia: '多媒体',
+      videoAnalyzer: '视频分析',
       typeCommandOrsearch: '输入命令或或搜索...',
       builtIn: '内置',
       goto: '异常分支',

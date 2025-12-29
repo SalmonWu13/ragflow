@@ -117,6 +117,7 @@ export enum Operator {
   LoopStart = 'LoopItem',
   ExitLoop = 'ExitLoop',
   ExcelProcessor = 'ExcelProcessor',
+  VideoAnalyzer = 'VideoAnalyzer',
 }
 
 export enum ComparisonOperator {

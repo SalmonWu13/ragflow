@@ -37,6 +37,7 @@ import ToolForm from '../form/tool-form';
 import UserFillUpForm from '../form/user-fill-up-form';
 import VariableAggregatorForm from '../form/variable-aggregator-form';
 import VariableAssignerForm from '../form/variable-assigner-form';
+import VideoAnalyzerForm from '../form/video-analyzer-form';
 import WenCaiForm from '../form/wencai-form';
 import WikipediaForm from '../form/wikipedia-form';
 import YahooFinanceForm from '../form/yahoo-finance-form';
@@ -56,6 +57,9 @@ export const FormConfigMap = {
   },
   [Operator.RewriteQuestion]: {
     component: RewriteQuestionForm,
+  },
+  [Operator.VideoAnalyzer]: {
+    component: VideoAnalyzerForm,
   },
   [Operator.Code]: {
     component: CodeForm,

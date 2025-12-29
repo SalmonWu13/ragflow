@@ -198,11 +198,7 @@ class GptV4(Base):
 
     def describe(self, image):
         b64 = self.image2base64(image)
-        res = self.client.chat.completions.create(
-            model=self.model_name,
-            messages=self.prompt(b64),
-            extra_body=self.extra_body
-        )
+        res = self.client.chat.completions.create(model=self.model_name, messages=self.prompt(b64), extra_body=self.extra_body)
         return res.choices[0].message.content.strip(), total_token_count_from_response(res)
 
     def describe_with_prompt(self, image, prompt=None):
@@ -245,7 +241,36 @@ class QWenCV(GptV4):
             base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
         super().__init__(key, model_name, lang=lang, base_url=base_url, **kwargs)
 
-    async def async_chat(self, system, history, gen_conf, images=None, video_bytes=None, filename="", **kwargs):
+    async def async_chat(self, system, history, gen_conf, images=None, video_bytes=None, video_url=None, filename="", **kwargs):
+        # Handle video_url (OpenAI SDK compatible mode)
+        if video_url:
+            try:
+                logging.info(f"[QWenCV] Processing video from URL: {video_url}")
+
+                # Use OpenAI-compatible API for video URL
+                messages = [
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "video_url", "video_url": {"url": video_url}},
+                            {"type": "text", "text": history[0]["content"] if history and len(history) > 0 else "Please analyze this video."},
+                        ],
+                    }
+                ]
+
+                response = await self.async_client.chat.completions.create(model=self.model_name, messages=messages)
+
+                summary = response.choices[0].message.content
+                tokens = response.usage.total_tokens if hasattr(response, "usage") else num_tokens_from_string(summary)
+
+                logging.info(f"[QWenCV] Video analysis from URL completed. Tokens: {tokens}")
+                return summary, tokens
+
+            except Exception as e:
+                logging.exception(f"[QWenCV] Failed to process video from URL: {e}")
+                return "**ERROR**: " + str(e), 0
+
+        # Handle video_bytes (DashScope SDK mode - original implementation)
         if video_bytes:
             try:
                 summary, summary_num_tokens = self._process_video(video_bytes, filename)
@@ -648,7 +673,9 @@ class OllamaCV(Base):
 
     async def async_chat(self, system, history, gen_conf, images=None, **kwargs):
         try:
-            response = await asyncio.to_thread(self.client.chat, model=self.model_name, messages=self._form_history(system, history, images), options=self._clean_conf(gen_conf), keep_alive=self.keep_alive)
+            response = await asyncio.to_thread(
+                self.client.chat, model=self.model_name, messages=self._form_history(system, history, images), options=self._clean_conf(gen_conf), keep_alive=self.keep_alive
+            )
 
             ans = response["message"]["content"].strip()
             return ans, response["eval_count"] + response.get("prompt_eval_count", 0)
@@ -658,7 +685,9 @@ class OllamaCV(Base):
     async def async_chat_streamly(self, system, history, gen_conf, images=None, **kwargs):
         ans = ""
         try:
-            response = await asyncio.to_thread(self.client.chat, model=self.model_name, messages=self._form_history(system, history, images), stream=True, options=self._clean_conf(gen_conf), keep_alive=self.keep_alive)
+            response = await asyncio.to_thread(
+                self.client.chat, model=self.model_name, messages=self._form_history(system, history, images), stream=True, options=self._clean_conf(gen_conf), keep_alive=self.keep_alive
+            )
             for resp in response:
                 if resp["done"]:
                     yield resp.get("prompt_eval_count", 0) + resp.get("eval_count", 0)

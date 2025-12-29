@@ -198,3 +198,10 @@ backup
 
 
 .hypothesis
+
+# Windows command errors creating spurious files
+web/nul
+
+.vscode
+venv
+/nul

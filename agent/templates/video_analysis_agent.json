@@ -1,0 +1,201 @@
+{
+    "id": 100,
+    "title": {
+        "en": "Video Analysis Agent",
+        "zh": "视频分析智能体"
+    },
+    "description": {
+        "en": "An intelligent agent that can analyze video content using vision language models like Qwen-VL or Gemini. Upload a video and ask questions about its content, scenes, objects, actions, or get a detailed summary.",
+        "zh": "使用 Qwen-VL 或 Gemini 等视觉语言模型分析视频内容的智能体。上传视频并询问其内容、场景、物体、动作，或获取详细摘要。"
+    },
+    "canvas_type": "Agent",
+    "avatar": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHJ4PSI4IiBmaWxsPSIjNEE5MEUyIi8+PHBhdGggZD0iTTI0IDEyTDEyIDIwVjM2SDM2VjIwTDI0IDEyWiIgZmlsbD0id2hpdGUiLz48L3N2Zz4=",
+    "dsl": {
+        "components": {
+            "begin": {
+                "downstream": [
+                    "VideoAnalyzer:VideoProcessor"
+                ],
+                "obj": {
+                    "component_name": "Begin",
+                    "params": {
+                        "mode": "conversational",
+                        "prologue": "Hi! 👋 I'm your Video Analysis Assistant. Upload a video and I'll analyze it for you. You can ask me about:\n\n📹 Video content and scenes\n👥 People and objects\n🎬 Actions and events\n📝 Detailed summaries\n❓ Any questions about the video\n\nJust upload a video to get started!",
+                        "enablePrologue": true,
+                        "inputs": {}
+                    }
+                },
+                "upstream": []
+            },
+            "VideoAnalyzer:VideoProcessor": {
+                "downstream": [
+                    "LLM:VideoQA"
+                ],
+                "obj": {
+                    "component_name": "VideoAnalyzer",
+                    "params": {
+                        "llm_id": "qwen-vl-plus@Tongyi-Qianwen",
+                        "file_id": "",
+                        "user_id": "{sys.user_id}",
+                        "prompt": "Please analyze this video comprehensively and provide:\n1. Main scenes and settings\n2. People, objects, and their characteristics\n3. Key actions and events (with timeline if possible)\n4. Important dialogues or text visible in the video\n5. Overall theme and context\n6. Any other notable information",
+                        "max_retries": 3,
+                        "output_format": "text",
+                        "outputs": {
+                            "content": {
+                                "type": "string",
+                                "value": ""
+                            },
+                            "analysis": {
+                                "type": "string",
+                                "value": ""
+                            },
+                            "filename": {
+                                "type": "string",
+                                "value": ""
+                            },
+                            "tokens_used": {
+                                "type": "number",
+                                "value": 0
+                            }
+                        }
+                    }
+                },
+                "upstream": [
+                    "begin"
+                ]
+            },
+            "LLM:VideoQA": {
+                "downstream": [
+                    "Message:Response"
+                ],
+                "obj": {
+                    "component_name": "LLM",
+                    "params": {
+                        "llm_id": "gpt-4o@OpenAI",
+                        "frequency_penalty": 0.7,
+                        "presence_penalty": 0.4,
+                        "temperature": 0.3,
+                        "top_p": 0.3,
+                        "max_tokens": 2048,
+                        "sys_prompt": "You are a helpful video analysis assistant. Your task is to answer user questions based on the video analysis results.\n\n## Video Analysis Results:\n{VideoAnalyzer:VideoProcessor@analysis}\n\n## Instructions:\n- Answer the user's question accurately based on the video analysis\n- If the analysis doesn't contain information to answer the question, say so clearly\n- Be specific and reference details from the video when possible\n- If no specific question is asked, provide a comprehensive summary\n- Keep responses clear and well-structured",
+                        "prompts": [
+                            {
+                                "role": "user",
+                                "content": "{sys.query}"
+                            }
+                        ],
+                        "message_history_window_size": 5,
+                        "outputs": {
+                            "content": {
+                                "type": "string",
+                                "value": ""
+                            }
+                        }
+                    }
+                },
+                "upstream": [
+                    "VideoAnalyzer:VideoProcessor"
+                ]
+            },
+            "Message:Response": {
+                "downstream": [],
+                "obj": {
+                    "component_name": "Message",
+                    "params": {
+                        "content": [
+                            "{LLM:VideoQA@content}"
+                        ]
+                    }
+                },
+                "upstream": [
+                    "LLM:VideoQA"
+                ]
+            }
+        },
+        "globals": {
+            "sys.conversation_turns": 0,
+            "sys.files": [],
+            "sys.query": "",
+            "sys.user_id": ""
+        },
+        "graph": {
+            "edges": [
+                {
+                    "id": "edge-begin-to-video",
+                    "source": "begin",
+                    "sourceHandle": "start",
+                    "target": "VideoAnalyzer:VideoProcessor",
+                    "targetHandle": "end"
+                },
+                {
+                    "id": "edge-video-to-llm",
+                    "source": "VideoAnalyzer:VideoProcessor",
+                    "sourceHandle": "start",
+                    "target": "LLM:VideoQA",
+                    "targetHandle": "end"
+                },
+                {
+                    "id": "edge-llm-to-message",
+                    "source": "LLM:VideoQA",
+                    "sourceHandle": "start",
+                    "target": "Message:Response",
+                    "targetHandle": "end"
+                }
+            ],
+            "nodes": [
+                {
+                    "id": "begin",
+                    "type": "beginNode",
+                    "position": {
+                        "x": 100,
+                        "y": 200
+                    },
+                    "data": {
+                        "label": "Begin",
+                        "name": "begin"
+                    }
+                },
+                {
+                    "id": "VideoAnalyzer:VideoProcessor",
+                    "type": "ragNode",
+                    "position": {
+                        "x": 400,
+                        "y": 200
+                    },
+                    "data": {
+                        "label": "VideoAnalyzer",
+                        "name": "Video Processor"
+                    }
+                },
+                {
+                    "id": "LLM:VideoQA",
+                    "type": "llmNode",
+                    "position": {
+                        "x": 700,
+                        "y": 200
+                    },
+                    "data": {
+                        "label": "LLM",
+                        "name": "Video Q&A"
+                    }
+                },
+                {
+                    "id": "Message:Response",
+                    "type": "messageNode",
+                    "position": {
+                        "x": 1000,
+                        "y": 200
+                    },
+                    "data": {
+                        "label": "Message",
+                        "name": "Response"
+                    }
+                }
+            ]
+        },
+        "history": [],
+        "messages": [],
+        "path": [],
+        "retrieval": []
+    }
+}

@@ -62,6 +62,7 @@ export const AgentOperatorList = [
   Operator.Categorize,
   Operator.Message,
   Operator.RewriteQuestion,
+  Operator.VideoAnalyzer,
   Operator.Switch,
   Operator.Iteration,
   Operator.WaitingDialogue,
@@ -156,6 +157,32 @@ export const initialExcelProcessorValues = {
     markdown: {
       type: 'string',
       value: '',
+    },
+  },
+};
+
+export const initialVideoAnalyzerValues = {
+  llm_id: '',
+  video_url: '',
+  prompt: 'Please analyze this video comprehensively and provide:\n1. Main scenes and settings\n2. People, objects, and their characteristics\n3. Key actions and events (with timeline if possible)\n4. Important dialogues or text visible in the video\n5. Overall theme and context\n6. Any other notable information',
+  max_retries: 3,
+  output_format: 'text',
+  outputs: {
+    content: {
+      type: 'string',
+      value: '',
+    },
+    analysis: {
+      type: 'string',
+      value: '',
+    },
+    video_url: {
+      type: 'string',
+      value: '',
+    },
+    tokens_used: {
+      type: 'number',
+      value: 0,
     },
   },
 };
@@ -695,6 +722,7 @@ export const RestrictedUpstreamMap = {
   [Operator.Loop]: [Operator.Begin],
   [Operator.LoopStart]: [Operator.Begin],
   [Operator.ExitLoop]: [Operator.Begin],
+  [Operator.VideoAnalyzer]: [Operator.Begin],
 };
 
 export const NodeMap = {
@@ -744,6 +772,7 @@ export const NodeMap = {
   [Operator.Loop]: 'loopNode',
   [Operator.LoopStart]: 'loopStartNode',
   [Operator.ExitLoop]: 'exitLoopNode',
+  [Operator.VideoAnalyzer]: 'ragNode',
 };
 
 export enum BeginQueryType {
@@ -779,6 +808,7 @@ export const NoDebugOperatorsList = [
   Operator.HierarchicalMerger,
   Operator.Extractor,
   Operator.Tool,
+  Operator.VideoAnalyzer,
 ];
 
 export const NoCopyOperatorsList = [

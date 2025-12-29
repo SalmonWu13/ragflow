@@ -20,6 +20,7 @@ import {
   HousePlus,
   Infinity as InfinityIcon,
   LogOut,
+  Video,
 } from 'lucide-react';
 import { Operator } from './constant';
 
@@ -69,6 +70,7 @@ export const LucideIconMap = {
   [Operator.Loop]: InfinityIcon,
   [Operator.ExitLoop]: LogOut,
   [Operator.PDFGenerator]: FileText,
+  [Operator.VideoAnalyzer]: Video,
 };
 
 const Empty = () => {
